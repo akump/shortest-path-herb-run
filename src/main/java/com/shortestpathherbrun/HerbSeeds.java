@@ -42,13 +42,20 @@ final class HerbSeeds
 		return !containsAny(inventory, SEED_BOXES) || seedBox != null && !containsAny(seedBox, SEEDS);
 	}
 
-	private static Item[] items(Client client, int container)
+	/** Whether there are certainly some: unlike {@link #isMissing}, a seed box with unknown contents doesn't count. */
+	static boolean areCarried(Item[] inventory, Item[] seedBox)
+	{
+		return containsAny(inventory, SEEDS)
+			|| seedBox != null && containsAny(inventory, SEED_BOXES) && containsAny(seedBox, SEEDS);
+	}
+
+	static Item[] items(Client client, int container)
 	{
 		final ItemContainer items = client.getItemContainer(container);
 		return items == null ? null : items.getItems();
 	}
 
-	private static boolean containsAny(Item[] items, Set<Integer> ids)
+	static boolean containsAny(Item[] items, Set<Integer> ids)
 	{
 		for (Item item : items)
 		{

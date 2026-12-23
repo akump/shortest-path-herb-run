@@ -20,6 +20,8 @@ import net.runelite.api.GameState;
 import net.runelite.api.WorldType;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.WidgetClosed;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.Keybind;
@@ -47,6 +49,8 @@ public class ShortestPathHerbRunPlugin extends Plugin
 	private static final String TIME_TRACKING = "timetracking";
 	/** How long to wait for Shortest Path to answer. Its first search after starting the client takes the longest. */
 	private static final int ANSWER_TIMEOUT_TICKS = 25;
+	/** How long to wait after a bank closes, in case it's for another one: a group's shared storage, or back. */
+	private static final int BANK_CLOSED_TICKS = 2;
 
 	@Inject
 	private Client client;
@@ -95,7 +99,7 @@ public class ShortestPathHerbRunPlugin extends Plugin
 		@Override
 		public void hotkeyPressed()
 		{
-			clientThread.invoke(ShortestPathHerbRunPlugin.this::start);
+			clientThread.invoke(() -> start(false));
 		}
 	};
 
@@ -129,6 +133,10 @@ public class ShortestPathHerbRunPlugin extends Plugin
 	private Map<WorldPoint, HerbPatch> queryTargets = Map.of();
 	/** Set when Shortest Path dropped the question, to ask again next tick. */
 	private boolean askAgain;
+	/** Ticks left until what was taken from the bank is looked at, or 0. */
+	private int bankClosedTicks;
+	/** Whether a run may start by itself. Not again after a run, until its items have been banked. */
+	private boolean mayAutoStart = true;
 
 	@Provides
 	ShortestPathHerbRunConfig provideConfig(ConfigManager configManager)
@@ -169,8 +177,12 @@ public class ShortestPathHerbRunPlugin extends Plugin
 		return run;
 	}
 
-	/** Starts a run, or works out the current run's route again. */
-	private void start()
+	/**
+	 * Starts a run, or works out the current run's route again.
+	 *
+	 * @param detected whether the run was started by itself, in which case nothing is said if there are no patches for it
+	 */
+	private void start(boolean detected)
 	{
 		if (client.getGameState() != GameState.LOGGED_IN || client.getLocalPlayer() == null)
 		{
@@ -200,15 +212,47 @@ public class ShortestPathHerbRunPlugin extends Plugin
 			}
 		}
 		final String skipped = growing.isEmpty() ? "" : " Still growing: " + names(growing) + ".";
+		if (patches.isEmpty() && detected)
+		{
+			return;
+		}
 		if (patches.isEmpty())
 		{
 			message(growing.isEmpty() ? "No herb patches to visit."
 				: "No herb patches are ready." + skipped + " Turn off Skip growing herbs in the settings to visit them anyway.");
 			return;
 		}
-		message("Herb run started: " + patches.size() + (patches.size() == 1 ? " patch." : " patches.") + skipped);
+		message((detected ? "Herb run detected: " : "Herb run started: ") + patches.size() + (patches.size() == 1 ? " patch." : " patches.") + skipped);
 		run = new HerbRun(patches, patch -> patch.getTravel(config));
+		mayAutoStart = false;
 		advance();
+	}
+
+	@Subscribe
+	public void onWidgetClosed(WidgetClosed event)
+	{
+		if (event.isUnload() && (event.getGroupId() == InterfaceID.BANKMAIN || event.getGroupId() == InterfaceID.SHARED_BANK))
+		{
+			bankClosedTicks = BANK_CLOSED_TICKS;
+		}
+	}
+
+	/** Starts a run by itself if the player has just left the bank with what they need for one. */
+	private void checkLoadout()
+	{
+		if (bankClosedTicks == 0 || --bankClosedTicks > 0 || client.getWidget(InterfaceID.Bankmain.UNIVERSE) != null
+			|| client.getWidget(InterfaceID.SharedBank.UNIVERSE) != null)
+		{
+			return;
+		}
+		if (!HerbRunLoadout.isCarried(client))
+		{
+			mayAutoStart = true;
+		}
+		else if (mayAutoStart && run == null && config.autoStart())
+		{
+			start(true);
+		}
 	}
 
 	/** Leaves out the patch being travelled to, and goes to the nearest one left. Any thread. */
@@ -253,6 +297,7 @@ public class ShortestPathHerbRunPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		checkLoadout();
 		if (run == null || client.getLocalPlayer() == null)
 		{
 			return;
@@ -394,7 +439,12 @@ public class ShortestPathHerbRunPlugin extends Plugin
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
-		clientThread.invoke(() -> end(null));
+		clientThread.invoke(() ->
+		{
+			end(null);
+			bankClosedTicks = 0;
+			mayAutoStart = true;
+		});
 	}
 
 	private boolean isGrowing(HerbPatch patch)

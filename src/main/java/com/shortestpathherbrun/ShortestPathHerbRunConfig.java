@@ -65,6 +65,18 @@ public interface ShortestPathHerbRunConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "autoStart",
+		name = "Start automatically",
+		description = "Starts a run when you close the bank with herb seeds, a spade or seed dibber, and a teleport to a patch."
+			+ " Only if a patch is ready, and once per trip: after a run, bank those items before the next one",
+		position = 4
+	)
+	default boolean autoStart()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = PATCH_PREFIX + "ardougne",
 		name = "Ardougne",
 		description = "The herb patch north of East Ardougne",

@@ -24,6 +24,18 @@ If you have no herb seeds with you, the overlay warns you. If they might be in y
 
 ![An illustration of the overlay warning that there are no herb seeds](docs/overlay.png)
 
+## Starting by itself
+
+Turn on **Start automatically** to have a run start when you close the bank with:
+
+- herb seeds
+- a spade or seed dibber
+- something to teleport to one of the patches with, carried or worn, such as an Ectophial, Ardougne cloak, skills
+  necklace, dramen staff or rune pouch
+
+It only starts if a patch is ready. After a run, it won't start another until you've closed the bank without those
+items, so cancelling a run doesn't bring it straight back.
+
 ## Which patches it visits
 
 A run visits every patch that:
@@ -51,6 +63,7 @@ Shortest Path's settings still apply, so the kind of teleport has to be turned o
 | Start run | Shift+H | Starts a run, or works out the route again during one. Ignored while you're typing. |
 | Cancel run | Shift+X | Cancels the run and clears its path. Ignored while you're typing. |
 | Skip growing herbs | On | Leaves out patches where herbs are still growing. Turn off to visit every patch, ready or not. |
+| Start automatically | Off | Starts a run when you leave the bank with what you need for one. |
 | Patches | All on | Which patches to visit. |
 | Travel method | Shortest Path decides | How to get to each patch. |
 
