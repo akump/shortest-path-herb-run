@@ -1,0 +1,59 @@
+# <img src="icon.png" width="32" alt=""> Shortest Path Herb Run
+
+Routes you to each of your herb patches with the
+[Shortest Path](https://runelite.net/plugin-hub/show/shortest-path) plugin, nearest first.
+
+![Following the path to the herb patch in the Farming Guild](docs/path.jpg)
+
+## Getting started
+
+1. Install **Shortest Path** and **Shortest Path Herb Run** from the Plugin Hub.
+2. Press **Shift+H** to start a run.
+3. Follow the path. When you reach a patch, the path to the next one is shown.
+
+![At the Farming Guild patch, with the explorer's ring highlighted to get to Falador next](docs/next-patch.jpg)
+
+The run ends by itself when you reach the last patch.
+
+To leave out the patch you're heading to, click **Next patch** on the overlay.
+
+To cancel the run, click **Cancel run** or press **Shift+X**. To work out the route again from
+where you are, press the start hotkey during a run.
+
+If you have no herb seeds with you, the overlay warns you. If they might be in your seed box, it doesn't.
+
+![An illustration of the overlay warning that there are no herb seeds](docs/overlay.png)
+
+## Which patches it visits
+
+A run visits every patch that:
+
+- is turned on in the settings
+- you've unlocked, going by your quests, diaries and Farming level
+- isn't still growing, going by RuneLite's Time Tracking plugin. A patch Time Tracking hasn't seen is visited.
+
+## Choosing how to get to a patch
+
+By default Shortest Path decides. To always go another way, pick it under **Travel method**: for example, the Ectophial
+for Morytania instead of a fairy ring.
+
+The path then takes you to where that teleport lands, and on to the patch from there. If Shortest Path can't use it, for
+example because you don't have the item with you, a chat message says so and Shortest Path's own route is used.
+
+![At the Falador patch, where Shortest Path's own route to Catherby is through the house's portal nexus](docs/teleport.jpg)
+
+Shortest Path's settings still apply, so the kind of teleport has to be turned on there.
+
+## Settings
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Start run | Shift+H | Starts a run, or works out the route again during one. Ignored while you're typing. |
+| Cancel run | Shift+X | Cancels the run and clears its path. Ignored while you're typing. |
+| Skip growing herbs | On | Leaves out patches where herbs are still growing. Turn off to visit every patch, ready or not. |
+| Patches | All on | Which patches to visit. |
+| Travel method | Shortest Path decides | How to get to each patch. |
+
+## Development
+
+`./gradlew runClient` starts RuneLite with the plugin loaded. `./gradlew build` runs the tests.
