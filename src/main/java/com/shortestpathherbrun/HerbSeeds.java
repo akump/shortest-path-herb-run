@@ -49,6 +49,13 @@ final class HerbSeeds
 			|| seedBox != null && containsAny(inventory, SEED_BOXES) && containsAny(seedBox, SEEDS);
 	}
 
+	/** Whether an item is what to plant from: herb seeds, or the seed box when they can only be in there. */
+	static boolean isSource(int itemId, Item[] inventory)
+	{
+		return SEEDS.contains(itemId)
+			|| SEED_BOXES.contains(itemId) && inventory != null && !containsAny(inventory, SEEDS);
+	}
+
 	static Item[] items(Client client, int container)
 	{
 		final ItemContainer items = client.getItemContainer(container);

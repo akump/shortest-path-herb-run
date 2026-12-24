@@ -19,6 +19,7 @@ import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.WorldType;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.WidgetClosed;
 import net.runelite.api.gameval.InterfaceID;
@@ -78,6 +79,12 @@ public class ShortestPathHerbRunPlugin extends Plugin
 
 	@Inject
 	private HerbRunOverlay overlay;
+
+	@Inject
+	private ItemHighlightOverlay itemHighlight;
+
+	@Inject
+	private SpellHighlightOverlay spellHighlight;
 
 	@Inject
 	private OverlayButtonInput buttonInput;
@@ -148,6 +155,8 @@ public class ShortestPathHerbRunPlugin extends Plugin
 	protected void startUp()
 	{
 		overlayManager.add(overlay);
+		overlayManager.add(itemHighlight);
+		overlayManager.add(spellHighlight);
 		mouseManager.registerMouseListener(buttonInput);
 		keyManager.registerKeyListener(startListener);
 		keyManager.registerKeyListener(cancelListener);
@@ -159,6 +168,8 @@ public class ShortestPathHerbRunPlugin extends Plugin
 		keyManager.unregisterKeyListener(cancelListener);
 		keyManager.unregisterKeyListener(startListener);
 		mouseManager.unregisterMouseListener(buttonInput);
+		overlayManager.remove(spellHighlight);
+		overlayManager.remove(itemHighlight);
 		overlayManager.remove(overlay);
 		clientThread.invoke(() -> end(null));
 	}
@@ -177,6 +188,12 @@ public class ShortestPathHerbRunPlugin extends Plugin
 		return run;
 	}
 
+	/** Whether patches are harvested and replanted before moving on. */
+	boolean finishesPatches()
+	{
+		return config.finishPatch();
+	}
+
 	/**
 	 * Starts a run, or works out the current run's route again.
 	 *
@@ -190,7 +207,10 @@ public class ShortestPathHerbRunPlugin extends Plugin
 		}
 		if (run != null)
 		{
-			findNext();
+			if (run.getCurrent() == null)
+			{
+				findNext();
+			}
 			return;
 		}
 
@@ -287,11 +307,16 @@ public class ShortestPathHerbRunPlugin extends Plugin
 		queryId = null;
 		askAgain = false;
 		overlay.hide();
-		eventBus.post(new PluginMessage(SHORTEST_PATH, "clear", new HashMap<>()));
+		clearPath();
 		if (message != null)
 		{
 			message(message);
 		}
+	}
+
+	private void clearPath()
+	{
+		eventBus.post(new PluginMessage(SHORTEST_PATH, "clear", new HashMap<>()));
 	}
 
 	@Subscribe
@@ -302,7 +327,11 @@ public class ShortestPathHerbRunPlugin extends Plugin
 		{
 			return;
 		}
-		if (run.reach(location()))
+		if (run.getCurrent() != null)
+		{
+			tend();
+		}
+		else if (reach())
 		{
 			advance();
 		}
@@ -323,13 +352,55 @@ public class ShortestPathHerbRunPlugin extends Plugin
 		}
 	}
 
+	/** Whether the player has reached a patch. It's then ticked off, or first tended to if that's turned on. */
+	private boolean reach()
+	{
+		return finishesPatches() ? run.arrive(location()) : run.reach(location());
+	}
+
+	/** Moves on from the current patch once it's harvested and replanted, or the player has left it. */
+	private void tend()
+	{
+		if (run.leave(location()))
+		{
+			findNext();
+			return;
+		}
+		final PatchState state = PatchState.of(client.getVarbitValue(run.getCurrent().getVarbit()));
+		if (run.tend(state, !Compost.isMissing(client), !HerbSeeds.isMissing(client)))
+		{
+			advance();
+		}
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		if (run != null && (event.getType() == ChatMessageType.GAMEMESSAGE || event.getType() == ChatMessageType.SPAM)
+			&& Compost.isTreated(event.getMessage()))
+		{
+			run.compost();
+		}
+	}
+
 	/** Moves on to the next patch, or ends the run at the last one. */
 	private void advance()
 	{
-		run.reach(location());
+		if (run.getCurrent() == null)
+		{
+			reach();
+		}
 		if (run.getRemaining().isEmpty())
 		{
 			end("Herb run finished.");
+			return;
+		}
+		if (run.getCurrent() != null)
+		{
+			// No path until this patch is finished
+			queryId = null;
+			askAgain = false;
+			clearPath();
 			return;
 		}
 		findNext();

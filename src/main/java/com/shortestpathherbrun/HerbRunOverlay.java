@@ -54,15 +54,30 @@ class HerbRunOverlay extends OverlayPanel
 
 		panelComponent.getChildren().add(TitleComponent.builder().text("Herb run").build());
 		final HerbPatch next = run.getNext();
-		addLine("Next", next == null ? "Finding..." : next.toString());
+		if (run.getCurrent() != null)
+		{
+			addLine("At", run.getCurrent().toString());
+			if (run.getStep() != null)
+			{
+				addLine("Now", run.getStep().toString());
+			}
+		}
+		else
+		{
+			addLine("Next", next == null ? "Finding..." : next.toString());
+		}
 		if (run.getVia() != null)
 		{
 			addLine("Using", run.getVia().toString());
 		}
 		addLine("Patches left", String.valueOf(run.getRemaining().size()));
-		if (HerbSeeds.isMissing(client))
+		if (run.needsSeeds() && HerbSeeds.isMissing(client))
 		{
-			panelComponent.getChildren().add(LineComponent.builder().left("No herb seeds!").leftColor(WARNING).build());
+			addWarning("No herb seeds!");
+		}
+		if (plugin.finishesPatches() && run.needsCompost() && Compost.isMissing(client))
+		{
+			addWarning("No compost!");
 		}
 
 		final net.runelite.api.Point mouse = client.getMouseCanvasPosition();
@@ -73,6 +88,11 @@ class HerbRunOverlay extends OverlayPanel
 			panelComponent.getChildren().add(button);
 		}
 		return super.render(graphics);
+	}
+
+	private void addWarning(String text)
+	{
+		panelComponent.getChildren().add(LineComponent.builder().left(text).leftColor(WARNING).build());
 	}
 
 	private void addLine(String left, String right)

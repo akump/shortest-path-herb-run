@@ -38,6 +38,7 @@ public enum HerbPatch
 
 	private final String name;
 	private final WorldPoint tile;
+	private final int varbit;
 	private final String timeTrackingKey;
 	private final Predicate<Client> unlocked;
 	private final Predicate<ShortestPathHerbRunConfig> enabled;
@@ -48,6 +49,7 @@ public enum HerbPatch
 	{
 		this.name = name;
 		this.tile = new WorldPoint(x, y, 0);
+		this.varbit = varbit;
 		this.timeTrackingKey = region + "." + varbit;
 		this.unlocked = unlocked;
 		this.enabled = enabled;
@@ -62,6 +64,12 @@ public enum HerbPatch
 	WorldPoint getTile()
 	{
 		return tile;
+	}
+
+	/** The varbit with the patch's state. Patches share them, so it's only this patch's while the player is near it. */
+	int getVarbit()
+	{
+		return varbit;
 	}
 
 	/** The key the Time Tracking plugin saves the patch's state under. */

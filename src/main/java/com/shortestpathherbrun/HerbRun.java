@@ -26,6 +26,11 @@ class HerbRun
 	/** Teleports land up to a few tiles off. */
 	private static final int LANDING_MARGIN = 10;
 
+	/** How far from a patch the player can go, such as to a tool leprechaun, before they've left it. */
+	static final int LEFT_DISTANCE = 25;
+	/** How long after reaching a patch its varbit may still be that of the patch the player came from. */
+	static final int SETTLE_TICKS = 3;
+
 	private final Set<HerbPatch> remaining;
 	private final Function<HerbPatch, TravelMethod> travel;
 	/** Patches whose travel method Shortest Path couldn't use on this run. */
@@ -33,6 +38,13 @@ class HerbRun
 	private HerbPatch next;
 	/** The travel method of the current leg, or null when it leads to the patch itself. */
 	private TravelMethod via;
+	/** The patch the player is at and hasn't finished with, or null. */
+	private HerbPatch current;
+	private PatchStep step;
+	private int ticksAtPatch;
+	/** Patches seen without herbs growing in them on this run, so any growing there now were planted on it. */
+	private final Set<HerbPatch> unplanted = EnumSet.noneOf(HerbPatch.class);
+	private final Set<HerbPatch> composted = EnumSet.noneOf(HerbPatch.class);
 
 	HerbRun(Collection<HerbPatch> patches, Function<HerbPatch, TravelMethod> travel)
 	{
@@ -107,6 +119,79 @@ class HerbRun
 		return removeIf(patch -> patch.getTile().distanceTo(player) <= REACHED_DISTANCE);
 	}
 
+	/** Stops at the patch the player has reached, if any, to harvest and replant it. Returns whether there was one. */
+	boolean arrive(WorldPoint player)
+	{
+		for (HerbPatch patch : remaining)
+		{
+			if (patch.getTile().distanceTo(player) <= REACHED_DISTANCE)
+			{
+				next = patch;
+				via = null;
+				current = patch;
+				step = null;
+				ticksAtPatch = 0;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Leaves the current patch for later if the player has gone away from it. Returns whether they have. */
+	boolean leave(WorldPoint player)
+	{
+		if (current == null || current.getTile().distanceTo(player) <= LEFT_DISTANCE)
+		{
+			return false;
+		}
+		current = null;
+		step = null;
+		next = null;
+		return true;
+	}
+
+	/**
+	 * Works out what to do at the current patch. Call once a tick.
+	 *
+	 * @param compost whether there's a way to add compost
+	 * @param seeds whether there may be seeds to plant
+	 * @return whether the patch is finished with, and so no longer part of the run
+	 */
+	boolean tend(PatchState state, boolean compost, boolean seeds)
+	{
+		if (++ticksAtPatch <= SETTLE_TICKS)
+		{
+			return false;
+		}
+		if (state != PatchState.PLANTED)
+		{
+			unplanted.add(current);
+		}
+		if (state == PatchState.READY || state == PatchState.DEAD)
+		{
+			// Compost only lasts for one crop
+			composted.remove(current);
+		}
+		// Herbs that were already growing are left as they are
+		final boolean needsCompost = compost && unplanted.contains(current) && !composted.contains(current);
+		step = PatchStep.next(state, needsCompost, seeds);
+		if (step != PatchStep.DONE)
+		{
+			return false;
+		}
+		final HerbPatch done = current;
+		return removeIf(patch -> patch == done);
+	}
+
+	/** Notes that the current patch has compost on it. */
+	void compost()
+	{
+		if (current != null)
+		{
+			composted.add(current);
+		}
+	}
+
 	boolean removeIf(Predicate<HerbPatch> filter)
 	{
 		final boolean removed = remaining.removeIf(filter);
@@ -114,6 +199,11 @@ class HerbRun
 		{
 			next = null;
 			via = null;
+		}
+		if (current != null && !remaining.contains(current))
+		{
+			current = null;
+			step = null;
 		}
 		return removed;
 	}
@@ -157,6 +247,30 @@ class HerbRun
 	HerbPatch getNext()
 	{
 		return next;
+	}
+
+	/** Whether any patch left has yet to be composted. */
+	boolean needsCompost()
+	{
+		return !composted.containsAll(remaining);
+	}
+
+	/** Whether any patch left has yet to be planted. */
+	boolean needsSeeds()
+	{
+		return step != PatchStep.COMPOST || remaining.size() > 1;
+	}
+
+	/** The patch the player is at and hasn't finished with, or null. */
+	HerbPatch getCurrent()
+	{
+		return current;
+	}
+
+	/** What to do at the current patch, or null if there is none or it isn't known yet. */
+	PatchStep getStep()
+	{
+		return step;
 	}
 
 	TravelMethod getVia()

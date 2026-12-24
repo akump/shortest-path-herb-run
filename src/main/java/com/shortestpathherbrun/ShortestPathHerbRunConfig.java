@@ -77,6 +77,18 @@ public interface ShortestPathHerbRunConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "finishPatch",
+		name = "Finish patch first",
+		description = "Shows the way to the next patch only once you've picked the herbs, added compost and planted a seed."
+			+ " Highlights the compost and seeds to use. Skips compost or seeds you don't have",
+		position = 5
+	)
+	default boolean finishPatch()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = PATCH_PREFIX + "ardougne",
 		name = "Ardougne",
 		description = "The herb patch north of East Ardougne",

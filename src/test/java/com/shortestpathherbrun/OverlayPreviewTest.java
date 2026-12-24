@@ -33,18 +33,24 @@ public class OverlayPreviewTest
 		run.travelTo(HerbPatch.MORYTANIA, landing, Set.of(landing));
 
 		final List<String> clicks = new ArrayList<>();
-		// Without herb seeds, for the warning
+		// Without herb seeds or compost, for the warnings
 		final ItemContainer inventory = (ItemContainer) Proxy.newProxyInstance(ItemContainer.class.getClassLoader(),
 			new Class<?>[]{ItemContainer.class}, (proxy, method, args) -> new Item[0]);
 		final Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
 			(proxy, method, args) -> method.getName().equals("getItemContainer") && (int) args[0] == InventoryID.INV
-				? inventory : null);
+				? inventory : method.getReturnType() == int.class ? 0 : null);
 		final HerbRunOverlay overlay = new HerbRunOverlay(client, new ShortestPathHerbRunPlugin()
 		{
 			@Override
 			HerbRun getRun()
 			{
 				return run;
+			}
+
+			@Override
+			boolean finishesPatches()
+			{
+				return true;
 			}
 
 			@Override
@@ -60,10 +66,10 @@ public class OverlayPreviewTest
 			}
 		});
 
-		final BufferedImage image = new BufferedImage(480, 450, BufferedImage.TYPE_INT_RGB);
+		final BufferedImage image = new BufferedImage(480, 498, BufferedImage.TYPE_INT_RGB);
 		final Graphics2D graphics = image.createGraphics();
 		graphics.setColor(new java.awt.Color(74, 92, 48));
-		graphics.fillRect(0, 0, 480, 450);
+		graphics.fillRect(0, 0, 480, 498);
 		graphics.scale(3, 3);
 		graphics.translate(15, 8);
 		graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);

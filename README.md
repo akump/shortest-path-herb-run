@@ -9,20 +9,28 @@ Routes you to each of your herb patches with the
 
 1. Install **Shortest Path** and **Shortest Path Herb Run** from the Plugin Hub.
 2. Press **Shift+H** to start a run.
-3. Follow the path. When you reach a patch, the path to the next one is shown.
+3. Follow the path. At a patch, the overlay says what to do. Once the herbs are picked, your compost and seeds are both
+   highlighted until you've used them, in either order.
+4. Once the patch is composted and planted, the path to the next patch is shown.
 
 ![At the Farming Guild patch, with the explorer's ring highlighted to get to Falador next](docs/next-patch.jpg)
 
-The run ends by itself when you reach the last patch.
+The run ends by itself when you've finished the last patch.
 
-To leave out the patch you're heading to, click **Next patch** on the overlay.
+If you have no compost or no herb seeds with you, that step is skipped. Fertile Soil counts as compost: it's highlighted
+in the spellbook when you have no compost with you but do have the level and runes, including those in your rune pouch.
+If you leave a patch before finishing it, the run still includes it.
+
+To leave out the patch you're heading to, click **Next patch** on the overlay. This also moves on from a patch you don't
+want to finish.
 
 To cancel the run, click **Cancel run** or press **Shift+X**. To work out the route again from
 where you are, press the start hotkey during a run.
 
-If you have no herb seeds with you, the overlay warns you. If they might be in your seed box, it doesn't.
+If you have no herb seeds or no way to add compost, the overlay warns you. If seeds might be in your seed box, it
+doesn't.
 
-![An illustration of the overlay warning that there are no herb seeds](docs/overlay.png)
+![An illustration of the overlay warning that there are no herb seeds or compost](docs/overlay.png)
 
 ## Starting by itself
 
@@ -64,6 +72,7 @@ Shortest Path's settings still apply, so the kind of teleport has to be turned o
 | Cancel run | Shift+X | Cancels the run and clears its path. Ignored while you're typing. |
 | Skip growing herbs | On | Leaves out patches where herbs are still growing. Turn off to visit every patch, ready or not. |
 | Start automatically | Off | Starts a run when you leave the bank with what you need for one. |
+| Finish patch first | On | Shows the way to the next patch only once this one is picked, composted and planted. Turn off to move on as soon as you reach a patch. |
 | Patches | All on | Which patches to visit. |
 | Travel method | Shortest Path decides | How to get to each patch. |
 
